@@ -1,0 +1,30 @@
+Home Control puts your whole Home Assistant home on your BUSY Bar, in one app: at a glance, the bar tells what matters in the house; with the wheel and a press, it runs the lights, shutters, climate, media, switches and scenes, room by room; and when something needs you (an alarm, smoke, a leak, the doorbell), it takes the screen. No Home Assistant yet? A demo home opens by itself, so every screen can be tried.
+
+## At a glance
+
+At rest, the front tells the home in facts, one at a time, on a background tinted by the moment: your house drawn as it is now (lit windows, shutters, the chimney smoking while it heats) with the temperature inside, the weather in its garden, the lights on, a door left open, the music playing, shutters still open after sunset, the time to sunset on the sun's path. A quiet house shows little: only what says something.
+
+## The wheel is a dimmer
+
+- **Wheel**: Home and the rooms, then what each one has (Lights, Shutters, Climate, Media, Switches, Scenes), then All, your groups and each device.
+- **OK**: go in; on a lamp, the wheel becomes a dimmer: the screen fills up to the new level, two marks show where the lamp really is, OK sends it.
+- **Start**: act now (on and off, open and close, play and pause), and stop what moves. On a room, Start goes in, like pressing the knob.
+- **Back**: cancel, or go up.
+
+Whatever acts on the whole house asks first, with Yes and No on pills: one press never moves the whole house.
+
+## Alerts and notifications
+
+A triggered alarm, smoke, a water leak, a garage left open or a low battery takes the screen, the most serious first; urgent ones stay until a press. A doorbell and the automations you choose show a short notification.
+
+## Both sides of the bar
+
+The back display shows the list you are in, the current line lit, with each room's temperature and its lights on; while setting a value, a gauge and what each button does.
+
+## Set up once
+
+In the app's settings: your Home Assistant's address (its IP, e.g. 192.168.1.20) and a long-lived access token (your profile in Home Assistant, Security, Create token). The app shows the lights, covers, climate, media players, scenes, doors and windows of your areas, as Home Assistant names them. Put the label **BUSY Bar** on anything else you want on the bar (a plug, a fan, a helper, a temperature sensor for the inside), and **BUSY Bar notify** on the automations whose runs it should announce.
+
+## Private by design
+
+The bar talks to your Home Assistant on your local network and nowhere else: no cloud, no relay, no account. Home Control is an independent app, not affiliated with or endorsed by Home Assistant or the Open Home Foundation. Open source (MIT).

@@ -1,0 +1,72 @@
+{#- The home as compact JSON, rendered by Home Assistant (POST /api/template): the bar never reads /api/states whole.
+    [areas, devices, alerts, events, armed]; area = [id, name, temperature|null];
+    device = [entity_id, kind, area_id, on, value|null, current|null, members|null, name, doing: a cover 'opening' or
+    'closing', a thermostat 'heating' (hvac_action), else false];
+    alert = [kind, entity_id, name, area_id, seconds since it began] for a triggered alarm, smoke/gas/CO, a garage door
+    open, a leak, a low battery (minutes since, so the answer stays the same between reads); event = [entity_id, name, last time, doorbell?] for doorbells and the automations
+    labelled "BUSY Bar notify" (the app shows a notification when the time changes); armed = an alarm panel is armed;
+    weather = [condition, outside temperature] from the first weather entity (Home Assistant's default forecast), or null;
+    sun = [above the horizon, next sunset HH:MM local, minutes to it, next sunrise HH:MM local, minutes to it], or null;
+    inside = the temperature sensor labelled "BUSY Bar" (the home's own average, say), or null;
+    heating = a thermostat is heating now (hvac_action), which smokes the chimney of Home's house;
+    name = the home's name (zone.home), or null.
+    Left out: hidden entities, unavailable ones, and the BUSY Bar itself (its Matter light would start a session and close the app).
+    The "BUSY Bar" label adds what would be left out: switches, input booleans and fans (a switch is shown only when
+    labelled: REST cannot tell a plug from a device's configuration switch), and hidden entities. -#}
+{%- set names = labels() | map('label_name') | list -%}
+{%- set labelled = label_entities('BUSY Bar') if 'BUSY Bar' in names else [] -%}
+{%- set followed = label_entities('BUSY Bar notify') if 'BUSY Bar notify' in names else [] -%}
+{%- set ns = namespace(d=[], a=[]) -%}
+{%- set doors = ['door', 'garage_door', 'window', 'opening'] -%}
+{%- set extra = states.switch | list + states.input_boolean | list + states.fan | list -%}
+{%- for s in states.light | list + states.cover | list + states.climate | list + states.media_player | list + states.scene | list + states.binary_sensor | list + extra | selectattr('entity_id', 'in', labelled) | list -%}
+  {%- set e = s.entity_id -%}
+  {%- if s.state not in ['unavailable', 'unknown'] and (e in labelled or not is_hidden_entity(e)) and device_attr(e, 'model') != 'BUSY Bar' -%}
+    {%- set d = s.domain -%}
+    {%- set kind = {'light': 'light', 'cover': 'cover', 'climate': 'climate', 'media_player': 'media', 'scene': 'scene', 'switch': 'switch', 'input_boolean': 'switch', 'fan': 'switch'}.get(d, 'opening' if s.attributes.device_class in doors else '') -%}
+    {%- if kind -%}
+      {%- if d == 'light' -%}{%- set on = s.state == 'on' -%}{%- set v = ((s.attributes.brightness or 0) / 2.55) | round(0) | int if on else 0 -%}
+      {%- elif d == 'cover' -%}{%- set on = s.state != 'closed' -%}{%- set v = s.attributes.current_position if s.attributes.current_position is defined else (100 if on else 0) -%}
+      {%- elif d == 'climate' -%}{%- set on = s.state != 'off' -%}{%- set v = s.attributes.temperature -%}
+      {%- elif d == 'media_player' -%}{%- set on = s.state == 'playing' -%}{%- set v = ((s.attributes.volume_level or 0) * 100) | round(0) | int if s.attributes.volume_level is defined else none -%}
+      {%- else -%}{%- set on = s.state == 'on' -%}{%- set v = none -%}{%- endif -%}
+      {%- set m = s.attributes.entity_id if s.attributes.entity_id is defined and d != 'scene' else none -%}
+      {%- set ns.d = ns.d + [[e, kind, area_id(e) or '', on, v, s.attributes.current_temperature if d == 'climate' else none, m, s.name, s.state if s.state in ['opening', 'closing'] else 'heating' if d == 'climate' and s.attributes.hvac_action == 'heating' else false]] -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- for a in areas() -%}
+  {%- set ts = area_entities(a) | select('match', 'sensor\.') | select('is_state_attr', 'device_class', 'temperature') | map('states') | map('float', none) | reject('none') | list -%}
+  {%- set ns.a = ns.a + [[a, area_name(a), ts[0] if ts else none]] -%}
+{%- endfor -%}
+{%- set al = namespace(x=[]) -%}
+{%- for s in states.alarm_control_panel -%}{%- if s.state == 'triggered' -%}{%- set al.x = al.x + [['alarm', s.entity_id, s.name, area_id(s.entity_id) or '', 0]] -%}{%- endif -%}{%- endfor -%}
+{%- set kinds = {'smoke': 'smoke', 'gas': 'smoke', 'carbon_monoxide': 'smoke', 'moisture': 'leak', 'garage_door': 'garage', 'battery': 'battery'} -%}
+{%- for s in states.binary_sensor | selectattr('state', 'eq', 'on') -%}
+  {%- set k = kinds.get(s.attributes.device_class) -%}
+  {%- if k and not is_hidden_entity(s.entity_id) -%}
+    {%- set al.x = al.x + [[k, s.entity_id, s.name, area_id(s.entity_id) or '', ((now() - s.last_changed).total_seconds() / 60) | int]] -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- for s in states.cover | selectattr('attributes.device_class', 'defined') | selectattr('attributes.device_class', 'eq', 'garage') | selectattr('state', 'eq', 'open') -%}
+  {%- set al.x = al.x + [['garage', s.entity_id, s.name, area_id(s.entity_id) or '', ((now() - s.last_changed).total_seconds() / 60) | int]] -%}
+{%- endfor -%}
+{%- set ev = namespace(x=[]) -%}
+{%- for s in states.event | selectattr('attributes.device_class', 'defined') | selectattr('attributes.device_class', 'eq', 'doorbell') -%}
+  {%- set ev.x = ev.x + [[s.entity_id, s.name, s.state, true]] -%}
+{%- endfor -%}
+{%- for s in states.automation | selectattr('entity_id', 'in', followed) -%}
+  {%- set ev.x = ev.x + [[s.entity_id, s.name, s.attributes.last_triggered | string, false]] -%}
+{%- endfor -%}
+{%- set w = states.weather | first if states.weather | list else none -%}
+{%- set sun = states.sun.sun if states.sun is defined and states.sun.sun is defined else none -%}
+{%- set sunx = none -%}
+{%- if sun and sun.attributes.next_setting and sun.attributes.next_rising -%}
+  {%- set st = as_datetime(sun.attributes.next_setting) -%}{%- set ri = as_datetime(sun.attributes.next_rising) -%}
+  {%- set sunx = [sun.state == 'above_horizon', as_local(st).strftime('%H:%M'), ((st - now()).total_seconds() / 60) | int, as_local(ri).strftime('%H:%M'), ((ri - now()).total_seconds() / 60) | int] -%}
+{%- endif -%}
+{{ [ns.a, ns.d, al.x, ev.x, states.alarm_control_panel | selectattr('state', 'match', 'armed') | list | count > 0,
+    [w.state, w.attributes.temperature] if w else none, sunx,
+    labelled | select('match', 'sensor\.') | select('is_state_attr', 'device_class', 'temperature') | map('states') | map('float', none) | reject('none') | first | default(none),
+    states.climate | selectattr('attributes.hvac_action', 'defined') | selectattr('attributes.hvac_action', 'eq', 'heating') | list | count > 0,
+    state_attr('zone.home', 'friendly_name')] | tojson }}
