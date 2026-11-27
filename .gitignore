@@ -1,0 +1,31 @@
+node_modules
+dist
+*.log
+
+# Vite reads these, and they tend to hold secrets
+.env
+.env.*
+
+# Editor and OS files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?
+
+# Local only: maintainer notes (the repo holds the work, not the workflow)
+TODO.md
+*.local.md
+__pycache__/
+
+# Local only: design rounds on the bar, data captured from a real home, and the promotion plan
+specs/ui-mockups/
+specs/21-promotion.md
+
+# Generated at build by scripts/sprites.mjs
+src/*.gen.ts
+src/images/
+src/animations/
+
+# Frames of Home's facts recorded by scripts/shots.py (the README animation is built from them)
+.reel/

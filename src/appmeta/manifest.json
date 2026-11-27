@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "id": "net.foratier.home-control",
+  "name": "Home Control",
+  "version": "1.0.0",
+  "api_version": "27.15.0",
+  "description": "See and control your Home Assistant home from your BUSY Bar",
+  "author": "Julien Foratier",
+  "heap_size_kib": 256
+}
