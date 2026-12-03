@@ -29,7 +29,7 @@ An independent app, not affiliated with or endorsed by Home Assistant, the Open 
 2. In the app's settings (the bar's web interface or the BUSY app), enter Home Assistant's **address**, its IP (`192.168.1.20`; port 8123 is added, or give a full `https://…` address; the bar cannot resolve `homeassistant.local`), and **paste the token**.
 3. Start **Home Control** on the bar. If something is wrong, the front says what (`NO HOME`, `REFUSED`) and the back explains it; Start tries again.
 
-The app shows your areas' lights, covers, climate, media players, scenes, doors and windows, named as in Home Assistant; entities hidden there stay hidden. Two labels tune it, from Home Assistant:
+The app shows your areas' lights, covers, climate, media players, scenes, doors and windows, named as in Home Assistant; entities hidden there stay hidden. Shutters means every cover, garage doors and gates included: in a room or on the device, one press of Start opens or closes them. Two labels tune it, from Home Assistant:
 
 | Label | Effect |
 |---|---|
